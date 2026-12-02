@@ -331,7 +331,7 @@ sphericityPlot <- function(dataWide, subjectID, colsIgnore = NULL, colors = "def
 
   if (colors == "boast") {
     plot <- plot +
-      scale_color_manual(values = boastUtils::boastPalette)
+      scale_color_manual(values = boastPalette)
   } else if (colors == "psu") {
     plot <- plot +
       scale_color_manual(values = psuPalette)
