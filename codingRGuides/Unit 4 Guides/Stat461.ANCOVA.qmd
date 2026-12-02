@@ -80,7 +80,7 @@ We can import the keyboarding data using the following code. It is worth noting 
 #| label: loadData1
 #| echo: true
 # Load Original Data ----
-# Demo Code for loading Keyboarding Data ----
+# Code for Loading Keyboarding Data ----
 keyboardingData <- read.table(
   file = "https://raw.github.com/neilhatfield/STAT461/master/dataFiles/keyboarding.dat",
   header = TRUE,
@@ -100,7 +100,7 @@ One of Neil's friends scrapped two online databases to build a data file coverin
 ```{r}
 #| label: loadLegoData
 #| echo: true
-# Demo code for loading the Lego data ----
+# Code for Loading the Lego Data ----
 legoData <- read.table(
   file = "https://raw.github.com/neilhatfield/STAT461/master/dataFiles/legoData.csv",
   header = TRUE,
@@ -161,7 +161,7 @@ Speaking of Hasse diagrams, there is not an agreed upon convention for how to in
 #| fig-alt: "Hasse diagram for keyboarding study"
 #| aria-describedby: "keyboardHD1LD"
 #| echo: true
-# Demo Code for Hasse diagram ----
+# Code for Hasse diagram ----
 ## Keyboarding Study
 modelLabels <- c("1 Relieve Pain 1", "cov Usage Time 1",
                  "3 Keyboard 2", "12 (Volunteers) 8")
@@ -173,7 +173,8 @@ modelMatrix <- matrix(
   ncol = 4,
   byrow = FALSE
 )
-hasseDiagram::hasse(
+
+hasse(
  data = modelMatrix,
  labels = modelLabels
 )
@@ -216,7 +217,8 @@ modelMatrix <- matrix(
   ncol = 4,
   byrow = FALSE
 )
-hasseDiagram::hasse(
+
+hasse(
  data = modelMatrix,
  labels = modelLabels
 )
@@ -251,10 +253,9 @@ Fitting an ANCOVA model is both similar to and different from the other ANOVA mo
 ```{r}
 #| label: ancovaModels
 #| echo: true
-# Demo code for fitting ANCOVA models ----
+# Code for Fitting ANCOVA models ----
 ## Keyboarding Pain Study
-## Keyboarding Study
-### Our core model
+### Our core omnibus model
 keyboardModel <- aov(
   formula = hrs.pain ~ hrs.kbd + kbd.type, # <1>
   data = keyboardingData
@@ -279,9 +280,9 @@ Write the code for fitting ANCOVA models for the Lego Set Price Study. When read
 ```{r}
 #| label: legoANCOVA
 #| echo: true
-# Demo Code for ANCOVA Models ----
+# Code for ANCOVA Models ----
 ## Lego Set Price Study
-### Core model
+### Core Omnibus model
 legoModel <- aov(
   formula = price ~ numParts + collection,
   data = legoData
@@ -371,7 +372,7 @@ From @fig-keyboardScatter I would say that we have a linear relationship between
 #|  - "Actual Quartic: formula = y $\\sim$ I(x$^4)"
 #| layout-ncol: 2
 #| aria-describedby: "examplePlotsLD"
-# Example Code Showing the As Is operator ----
+# Code Showing the As Is operator ----
 # Failed Quadratic Model
 ggplot(
   data = keyboardingData,
@@ -528,7 +529,7 @@ To explore for potential outliers, you will want to work in a systematic way, mo
 #| aria-describedby: "boxPlotFencesLD"
 #| echo: true
 #| fig-height: 2
-# Demo Code for box plot with how to adjust the outlier detection ----
+# Code for Box Plot and Adjust the Potential Outlier Detection ----
 ## Keyboarding Study
 ggplot(
   data = keyboardingData,
@@ -570,7 +571,7 @@ To help us check for potential multivariate outliers, we are going to make use o
 #| fig-alt: "Scatter plot showing hours of pain vs hours spent keyboarding with potential multivariate outliers flagged"
 #| aria-describedby: "keyboardOutliersLD"
 #| echo: true
-# Demo Code for Detecting Multivariate Outliers ----
+# Code for Detecting Multivariate Outliers ----
 ## Step 1: send the data through the Mahalanobis function
 outlierDetection <- rstatix::mahalanobis_distance(keyboardingData)
 
@@ -706,7 +707,7 @@ One route we can take is to build a plot of the response (amount of time in pain
 #| fig-alt: "Scatter plot of hours of pain by hours spent keyboarding showing keyboard type and regression lines"
 #| aria-describedby: "keyboardHomoROCLD"
 #| echo: true
-# Demo Code for Assessing Homogeneity of Slopes in Keyboarding Pain Study ----
+# Code for Assessing Homogeneity of Slopes in Keyboarding Pain Study ----
 ggplot(
   data = keyboardingData,
   mapping = aes(
@@ -784,7 +785,7 @@ To do this informal check, you will want to keep your Unusualness Threshold and 
 #| tbl-cap: "Informal Test of Covariate-Factor Interaction"
 #| html-table-processing: none
 #| echo: true
-# Demo Code for INFORMAL Interaction Check ----
+# Code for INFORMAL Interaction Check ----
 ## Use the car package
 car::Anova( 
   mod = interactionCheckKB,
@@ -797,10 +798,11 @@ car::Anova(
     align = c('l', rep('c',4)),
     booktab = TRUE
   ) |>
-  kable_styling(
-    bootstrap_options = c("striped", "condensed"),
-    font_size = 12,
-    latex_options = c("scale_down", "HOLD_position")
+  kable_classic(
+    html_font = "arial",
+    font_size = 14,
+    latex_options = c("HOLD_position"),
+    full_width = FALSE
   ) |>
   row_spec( # <2>
     row = 4,
@@ -916,10 +918,11 @@ car::Anova(
     align = c('l', rep('c',4)),
     booktab = TRUE
   ) |>
-  kable_styling(
-    bootstrap_options = c("striped", "condensed"),
-    font_size = 12,
-    latex_options = c("scale_down", "HOLD_position")
+  kable_classic(
+    html_font = "arial",
+    font_size = 14,
+    latex_options = c("HOLD_position"),
+    full_width = FALSE
   ) |>
   row_spec( 
     row = 4,
@@ -941,8 +944,8 @@ We can use a QQ plot as well as values of the *Sample Skewness* and *Sample Exce
 #| fig-alt: "QQ plot for keyboarding study residuals"
 #| aria-describedby: "keyboardQQLD"
 #| echo: true
-# Demo Code for QQ plot in Keyboarding Pain Study ----
-car::qqPlot(
+# Code for QQ plot in Keyboarding Pain Study ----
+qqPlot(
   x = residuals(keyboardModel), 
   distribution = "norm",
   envelope = 0.90,
@@ -987,7 +990,7 @@ Code for the QQ plot may be found in the [Code Appendix](#codeAppendix) under th
 #| aria-describedby: "legoQQLD"
 #| echo: false
 # Lego Set Price Study QQ Plot ----
-car::qqPlot(
+qqPlot(
   x = residuals(legoModel), 
   distribution = "norm",
   envelope = 0.90,
@@ -1029,7 +1032,7 @@ Given that we have more than just a single factor, we need to look at a Tukey-An
 #| fig-alt: "Tukey-Anscombe plot for the keyboarding pain study"
 #| aria-describedby: "keyboardVarLD"
 #| echo: true
-# Demo Code for Tukey-Anscombe Plot for the Keyboarding Pain Study ----
+# Code for Tukey-Anscombe Plot for the Keyboarding Pain Study ----
 ggplot(
   data = data.frame(
     residuals = residuals(keyboardModel),
@@ -1199,7 +1202,7 @@ We would set up the ANCOVA model in `R` as
 ```{r }
 #| label: penguins1
 #| echo: true
-# Demo Code for checking multicollinearity between multiple covariates ----
+# Code for Checking Multicollinearity Between Multiple Covariates ----
 ## Fit Model for Palmer Penguins
 penguins <- palmerpenguins::penguins
 
@@ -1209,13 +1212,15 @@ penguinModel <- aov(
 )
 
 ```
+
 Then to get the GVIF values, we could use code such as the following.
+
 ```{r}
 #| label: tbl-penguins2
 #| tbl-cap: "Generalized Variance Inflation Factors"
 #| html-table-processing: none
 #| echo: true
-# Demo Code for Getting GVIFs ---- 
+# Code for Getting GVIFs ---- 
 gvifs <- as.data.frame(car::vif(penguinModel))
 gvifs$squared <- gvifs$"GVIF^(1/(2*Df))"^2
 
@@ -1226,11 +1231,12 @@ kable(
   col.names = c("Source", "GVIF", "DF", "GVIF^(1/(2*Df))", "Squared"),
   align = "lcccc"
 ) |>
-  kable_styling(
-    bootstrap_options = c("striped", "condensed"),
-    font_size = 12,
-    latex_options = c("scale_down", "HOLD_position")
-  ) 
+  kable_classic(
+    html_font = "arial",
+    font_size = 14,
+    latex_options = c("HOLD_position"),
+    full_width = FALSE
+  )
 
 ```
 
@@ -1251,10 +1257,11 @@ kable(
   col.names = c("Variable", "SMC"),
   align = "lc"
 ) |>
-  kable_styling(
-    bootstrap_options = c("striped", "condensed"),
-    font_size = 12,
-    latex_options = c("scale_down", "HOLD_position")
+  kable_classic(
+    html_font = "arial",
+    font_size = 14,
+    latex_options = c("HOLD_position"),
+    full_width = FALSE
   )
 
 ```
@@ -1278,8 +1285,8 @@ In this particular situation, we have a __balanced__ design, thus we do not need
 #| tbl-cap: "ANOVA Table for Keyboarding Study"
 #| html-table-processing: none
 #| echo: true
-# Demo Code for Omnibus Test/Modern ANCOVA Table ----
-parameters::model_parameters(
+# Code for Omnibus Test/Modern ANCOVA Table ----
+model_parameters(
   model = keyboardModel,
   es_type = c("eta", "omega", "epsilon")
 ) |>
@@ -1306,10 +1313,11 @@ parameters::model_parameters(
     align = c('l',rep('c',8)),
     booktab = TRUE
   ) |>
-  kableExtra::kable_styling(
-    bootstrap_options = c("striped", "condensed"),
-    font_size = 12,
-    latex_options = c("scale_down", "HOLD_position")
+  kable_classic(
+    html_font = "arial",
+    font_size = 14,
+    latex_options = c("HOLD_position"),
+    full_width = FALSE
   )
 
 ```
@@ -1336,7 +1344,7 @@ To get the un-adjusted or "raw" point estimates, we will make use of the `dummy.
 #| tbl-cap: "Unadjusted Point Estimates from the Keyboarding Study"
 #| html-table-processing: none
 #| echo: true
-# Demo Code of getting un-adjusted point estimates ----
+# Code of Getting Un-Adjusted Point Estimates ----
 # Keyboarding Model
 rawPointEst <- dummy.coef(keyboardModel)
 rawPointEst <- unlist(rawPointEst)
@@ -1353,10 +1361,12 @@ data.frame("Estimate" = rawPointEst) |>
   booktabs = TRUE,
   align = "c"
   ) |>
-  kableExtra::kable_styling(
-    font_size = 12,
-    latex_options = c("HOLD_position")
-  ) 
+  kable_classic(
+    html_font = "arial",
+    font_size = 14,
+    latex_options = c("HOLD_position"),
+    full_width = FALSE
+  )
 
 ```
 1. Be sure you know the order
@@ -1377,7 +1387,7 @@ The `adjust` argument of `emmeans` allows for the following values `"bonferroni"
 #| tbl-cap: "Marginal Means-Tukey 90\\% Adjustment"
 #| html-table-processing: none
 #| echo: true
-# Demo code for getting adjusted factor means ----
+# Code for Getting Adjusted Factor Means ----
 ## Keyboarding
 emmOutKey <- emmeans::emmeans(
   object = keyboardModel,
@@ -1396,10 +1406,11 @@ as.data.frame(emmOutKey$emmeans) |>
     align = c("l", rep("c", 5)),
     booktabs = TRUE
   ) |>
-  kableExtra::kable_styling(
-    bootstrap_options = c("striped", "condensed"),
-    font_size = 12,
-    latex_options = c("HOLD_position")
+  kable_classic(
+    html_font = "arial",
+    font_size = 14,
+    latex_options = c("HOLD_position"),
+    full_width = FALSE
   )
 
 ```
@@ -1434,7 +1445,7 @@ Just as with Factorial models, we will use the `{emmeans}` package here as well.
 #| tbl-cap: "Marginal Means-Tukey 90\\% Adjustment"
 #| html-table-processing: none
 #| echo: true
-# Demo code for Pairwise Comparisons in ANCOVA ----
+# Code for Pairwise Comparisons in ANCOVA ----
 ## Keyboarding Study
 as.data.frame(emmOutKey$contrasts) |>
   knitr::kable(
@@ -1445,10 +1456,11 @@ as.data.frame(emmOutKey$contrasts) |>
     align = c("l", rep("c", 5)),
     booktabs = TRUE
   ) |>
-  kableExtra::kable_styling(
-    bootstrap_options = c("striped", "condensed"),
-    font_size = 12,
-    latex_options = c("HOLD_position")
+  kable_classic(
+    html_font = "arial",
+    font_size = 14,
+    latex_options = c("HOLD_position"),
+    full_width = FALSE
   )
 
 ```
@@ -1464,7 +1476,7 @@ You will want to use the `{emmeans}` package for the effect sizes as well (the `
 #| tbl-cap: "Effect Sizes for Keyboard Type"
 #| html-table-processing: none
 #| echo: true
-# Demo code for post hoc (pairwise) effect sizes ----
+# Code for Post Hoc (Pairwise) Effect Sizes ----
 ## Keyboarding Study
 as.data.frame(
   eff_size(
@@ -1485,10 +1497,11 @@ as.data.frame(
     # caption = "Effect Sizes for Keyboard Type",
     booktab = TRUE
   ) |>
-  kableExtra::kable_styling(
-    bootstrap_options = c("striped", "condensed"),
-    font_size = 12,
-    latex_options = "HOLD_position"
+  kable_classic(
+    html_font = "arial",
+    font_size = 14,
+    latex_options = c("HOLD_position"),
+    full_width = FALSE
   )
 
 ```
@@ -1513,7 +1526,7 @@ This is the null model for ANCOVA: our factor(s) and our covariate(s) have absol
 #| fig-alt: "Constant Mean ANCOVA scatter plot"
 #| aria-describedby: "constantMeanLD"
 #| echo: true
-# Demo code for the Constant Mean ANCOVA Model ----
+# Code for the Constant Mean ANCOVA Model ----
 ggplot(
   data = keyboardingData,
   mapping = aes(
@@ -1571,7 +1584,7 @@ The Single Line ANCOVA model posits that while the factor(s) have no impact on t
 #| fig-alt: "Single Line ANCOVA model scatter plot"
 #| aria-describedby: "singleLineLD"
 #| echo: true
-# Demo Code for the Single Line ANCOVA Model ----
+# Code for the Single Line ANCOVA Model ----
 ggplot(
   data = keyboardingData,
   mapping = aes(
@@ -1637,7 +1650,7 @@ Again, if this is the case, the *g* parallel lines we plot should accurately des
 #| fig-alt: "Separate Intercepts ANCOVA Model Scatter plot"
 #| aria-describedby: "separateInterceptsLD"
 #| echo: true
-# Demo Code for the Separate Intercepts/Parallel Lines ANCOVA Model ----
+# Code for the Separate Intercepts/Parallel Lines ANCOVA Model ----
 ggplot(
   data = keyboardingData,
   mapping = aes(
@@ -1709,7 +1722,7 @@ As before, we would look at the lines in @fig-separateSlopes to see how well the
 #| fig-alt: "Separate Slopes ANCOVA Model scatter plot"
 #| aria-describedby: "separateSlopesLD"
 #| echo: true
-# Demo Code for the Separate Slopes ANCOVA Model ----
+# Code for the Separate Slopes ANCOVA Model ----
 ggplot(
   data = keyboardingData,
   mapping = aes(
@@ -1782,8 +1795,7 @@ Again, we're looking to see how well the lines describe the data in @fig-separat
 #| fig-alt: "Separate Lines ANCOVA Model scatter plot"
 #| aria-describedby: "separateLinesLD"
 #| echo: true
-
-# Demo code for the Separate Lines ANCOVA Model ----
+# Code for the Separate Lines ANCOVA Model ----
 ggplot(
   data = keyboardingData,
   mapping = aes(
