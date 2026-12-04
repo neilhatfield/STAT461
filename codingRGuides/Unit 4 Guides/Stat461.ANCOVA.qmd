@@ -10,6 +10,7 @@ copyright:
 license: "CC BY-NC-SA"
 date-modified: now
 latex-tinytex: true
+lang: en
 format: 
   html:
     embed-resources: true

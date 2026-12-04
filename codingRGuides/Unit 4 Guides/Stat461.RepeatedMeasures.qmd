@@ -10,6 +10,7 @@ copyright:
 license: "CC BY-NC-SA"
 date-modified: now
 latex-tinytex: true
+lang: en
 format: 
   html:
     embed-resources: true
@@ -108,7 +109,7 @@ The following generic code provides you with a template that you can use when yo
 #| label: pivotWide
 #| echo: true
 #| eval: false
-# Generic Demo Code for creating a wide data frame ----
+# Generic Code for Creating a Wide Data Frame ----
 dataWide <- pivot_wider(
   data = dataLong, # <1> 
   names_from = group, # <2> 
@@ -131,7 +132,7 @@ If you are needing to transforms data in the *wide format to long format*, then 
 #| label: pivotLong
 #| echo: true
 #| eval: false
-# Generic Demo Code for creating a long data frame ----
+# Generic Code for Creating a Long Data Frame ----
 dataLong <- pivot_longer(
   data = dataWide, # <1> 
   cols = !subject, # <2> 
@@ -186,7 +187,7 @@ For this particular study, we can express the Repeated Measures-Within Subjects 
 #| fig-alt: "Hasse diagram for beer judging"
 #| aria-describedby: "beerHDLD"
 #| fig-height: 3
-# Demo Code for Hasse Diagram for Beer Judging ----
+# Code for a Hasse Diagram for Beer Judging Study ----
 modelLabels <- c("1 Judge Beer 1", "6 (Judge) 5", "4 Beer 3", "24 (Observation) 15")
 modelMatrix <- matrix(
   data = c(FALSE, FALSE, FALSE, FALSE, TRUE, FALSE, FALSE, FALSE, TRUE, FALSE, FALSE,
@@ -195,7 +196,8 @@ modelMatrix <- matrix(
   ncol = 4,
   byrow = FALSE
 )
-hasseDiagram::hasse(
+
+hasse(
  data = modelMatrix,
  labels = modelLabels
 )
@@ -222,7 +224,7 @@ As mentioned in class, when we load the data we will need to make sure that we h
 ```{r}
 #| label: beerData
 #| echo: true
-# Demo Code for loading in Beer Data ----
+# Code for Loading in Beer Judging Data ----
 beerWide <- read.table(
   file = "https://raw.github.com/neilhatfield/STAT461/master/dataFiles/beerJudging.csv",
   header = TRUE,
@@ -236,14 +238,14 @@ beerLong <- pivot_longer(
   names_to = "beer",
   names_transform = list(beer = as.factor),
   values_to = "score",
-) %>%
-  rowwise() %>% # <2> 
+) |>
+  rowwise() |> # <2> 
   mutate(
     order = str_locate(
       string = order, 
       pattern = str_sub(string = beer, start = 1, end = 1)
     )[1] # <3> 
-  ) %>%
+  ) |>
   mutate( # <4>
     beer = str_replace_all(string = beer, pattern = "\\.", replacement = " ")
   )
@@ -271,7 +273,7 @@ We are going to need to fit three (3) models for Within Subjects designs:
 ```{r}
 #| label: beerModels
 #| echo: true
-# Demo Code for Within Subject Repeated Measures ANOVA ----
+# Code for Within Subject Repeated Measures ANOVA ----
 ## Omnibus Model (for our ANOVA table)
 beerOmni <- aov(
   formula = score ~ judge + beer,
@@ -279,13 +281,15 @@ beerOmni <- aov(
 )
 
 ## Random Effect Model (Assumption Checking and Point Estimation)
-beerMixed <- lme4::lmer(
+### This comes from the {lme4} package
+beerMixed <- lmer(
   formula = score ~ (1|judge) + beer, # <1>
   data = beerLong
 )
 
 ## Compound Symmetry/Sphericity Assessment
-beerSphere <- rstatix::anova_test(
+### This comes from the {rstatix} package
+beerSphere <- anova_test(
   data = beerLong,
   formula = score ~ beer + Error(judge %in% beer) # <2>
 )
@@ -323,7 +327,7 @@ Just as in other situations, we'll use a QQ Plot to assess whether our residuals
 #| aria-describedby: "beerQQResLD"
 #| fig-height: 4
 #| echo: true
-# Demo Code for QQ plot for residuals ----
+# Code for QQ plot for Residuals ----
 car::qqPlot(
   x = residuals(beerMixed), # <1> 
   distribution = "norm",
@@ -369,12 +373,12 @@ We will also use a QQ plot for assessing our assumption of a Gaussian subject ef
 #| aria-describedby: "beerSubQQLD"
 #| fig-height: 4
 #| echo: true
-# Demo Code QQ Plot of Judge Effects ----
+# Code QQ Plot of Judge Effects ----
 car::qqPlot(
   x = unlist( # <1>
-    lme4::ranef( 
-      object = beerMixed, # <2>
-      whichel = c("judge") # <3>
+    ranef(  # <2>
+      object = beerMixed, # <3>
+      whichel = c("judge") # <4>
     )
   ),
   distribution = "norm",
@@ -386,8 +390,9 @@ car::qqPlot(
 
 ```
 1. While the code here looks a bit complicated all this does is extract the list of effects for each subject (judge) and turns them from a list into a vector.
-2. Notice that we again us the *random effects* model for checking the assumption.
-3. The `whichel` argument allows us to select which *effect levels* we want to extract; this is especially useful when we have multiple random effects.
+2. The `ranef` function (short for random effects) comes from the `{lme4}` package.
+3. Notice that we again use the *random effects* model for checking the assumption.
+4. The `whichel` argument allows us to select which *effect levels* we want to extract; this is especially useful when we have multiple random effects.
 
 ```{=html}
 <details id=beerSubQQLD>
@@ -413,11 +418,11 @@ Getting the values of *Sample Skewness* and *Sample Excess Kurtosis* are bit mor
 ```{r}
 #| label: beerSubSK
 #| echo: true
-# Demo Code for Getting Sample Skewness and Excess Kurtosis for Subject Effects ----
+# Code for Getting Sample Skewness and Excess Kurtosis for Subject Effects ----
 ## Beer Study
 
 subjectEffects <- unlist( 
-    lme4::ranef( 
+    ranef( 
       object = beerMixed, 
       whichel = c("judge")
     )
@@ -445,7 +450,7 @@ The Tukey-Anscombe plot is exactly like what we've used for other advanced model
 #| fig-alt: "Tukey-Ancombe plot for beer judging study"
 #| aria-describedby: "beerTALD"
 #| echo: true
-# Demo Code for the Tukey-Anscombe Plot ----
+# Code for the Tukey-Anscombe Plot ----
 ggplot(
   data = data.frame(
     residuals = residuals(beerMixed), # Notice which model
@@ -510,7 +515,7 @@ We can also use a residual dot plot (as shown in @fig-beerDot) to look at whethe
 #| fig-alt: "Set of four dot plots showing residuals by factor levels for beer judging study"
 #| aria-describedby: "beerDotLD"
 #| echo: true
-# Demo Code for the the Residual Dot Plot ----
+# Code for the the Residual Dot Plot ----
 ggplot(
   data = data.frame(
     beer = beerLong$beer,
@@ -585,7 +590,7 @@ Since we are treating each subject as their own block, we will need to make sure
 #| fig-alt: "Interaction plot between beer and judge for the beer judging study"
 #| aria-describedby: "beerInteractionLD"
 #| echo: true
-# Demo Code for an Interaction Plot ----
+# Code for an Interaction Plot ----
 ggplot(
   data = beerLong,
   mapping = aes(
@@ -640,12 +645,12 @@ In the event that you have more than a few subjects, line plots may be challengi
 #| fig-alt: "Beer judging study heat map"
 #| aria-describedby: "beerHeatLD"
 #| echo: true
-# Demo Code for Heat Map ----
+# Code for Heat Map ----
 ggplot(
   data = beerLong,
-  mapping = aes(x = judge, y = beer, weight = score)
+  mapping = aes(x = judge, y = beer, fill = score)
 ) +
-  geom_bin_2d() +
+  geom_tile() +
   theme_bw() +
   xlab("Judge") +
   ylab("Beer") +
@@ -653,6 +658,7 @@ ggplot(
     labels = label_wrap_gen(width = 10)
   ) +
   scale_fill_gradient2(name = "Score")
+
 ```
 
 ```{=html}
@@ -668,7 +674,6 @@ ggplot(
 
 While in the interaction plot (@fig-beerInteraction) we're looking for consistency via parallelism of line segments, we want to look for consistency in the shading of @fig-beerHeat. Instead of [near] parallel lines, we want to see the same general pattern as we move through the columns. For example, Judge A's column has Red Mod and Craftsman as darker (i.e., higher scores) while King Richard Red and Barnstromer are lighter (i.e., lower scores). That pattern of which beers are darker/lighter holds across each of the judges. This speaks to there not being an interaction between judge and beer that would need to be modeled.
 
-
 Taking both @fig-beerInteraction and @fig-beerHeat, we can be assured that we don't have any interaction effects that we need to model.
 
 ### Sphericity
@@ -681,7 +686,7 @@ The idea behind sphericity is that we have essentially the same levels of variat
 #| fig-alt: "Sphericity plot for beer judging study"
 #| aria-desricbedby: "beerSphereLD"
 #| echo: true
-# Demo Code for Sphericity Plot ----
+# Code for Sphericity Plot ----
 sphericityPlot(
   dataWide = beerWide, # <1> 
   subjectID = "judge", # <2>
@@ -694,7 +699,7 @@ sphericityPlot(
 1. Notice the use of the *wide format* data.
 2. Give the name of the column containing the subject information in quotation marks.
 3. If there are __*any*__ extra columns, you need to list their names in the `colsIgnore` argument (as part of the vector) so that they will be ignored.
-4. Sets the color palette; `"psu"` has 8 colors, `"boast"` has 9 colors; `"default"` will use defaults from `{ggplot2}`. 
+4. Sets the color palette; `"psu"` has 8 colors, `"boast"` has 9 colors; `"default"` will use defaults from `{ggplot2}`. If you have more than 9 pairings, use `"default"`. 
 
 ```{=html}
 <details id=beerSphereLD>
@@ -720,20 +725,21 @@ To supplement the plot, we'll turn to Mauchly's test. The null hypothesis for Ma
 #| tbl-cap: "Mauchly's Sphericity Test"
 #| html-table-processing: none
 #| echo: true
-# Demo Code for Mauchly's Test ----
-beerSphere$`Mauchly's Test for Sphericity` %>% # <1>
-  dplyr::select(Effect, W, p) %>%
-  knitr::kable(
+# Code for Mauchly's Test ----
+beerSphere$`Mauchly's Test for Sphericity` |> # <1>
+  dplyr::select(Effect, W, p) |>
+  kable(
     digits = 4,
-  col.names = c("Effect", "Mauchly's W", "p"),
-  # caption = "Mauchly's Sphericity Test",
-  align = c('l',"c","c"),
-  booktab = TRUE
-) %>%
-  kableExtra::kable_styling(
-    bootstrap_options = c("striped", "condensed"),
-    font_size = 12,
-    latex_options = c("HOLD_position")
+    col.names = c("Effect", "Mauchly's W", "p"),
+    # caption = "Mauchly's Sphericity Test",
+    align = c('l',"c","c"),
+    booktab = TRUE
+) |>
+  kable_classic(
+    html_font = "arial",
+    font_size = 14,
+    latex_options = c("HOLD_position"),
+    full_width = FALSE
   )
 
 ```
@@ -754,11 +760,11 @@ While not an assumption of the parametric shortcut, checking for interference ef
 #| fig-alt: "Residual sequence plot for beer judging study"
 #| aria-describedby: "beerResSeqLD"
 #| echo: true
-# Demo Code for Residual Sequence Plot ----
+# Code for Residual Sequence Plot ----
 cbind(
   beerLong,
   residuals = residuals(beerMixed) # <1>
-) %>%
+) |>
   ggplot(
     mapping = aes(x = order, y = residuals)
   ) +
@@ -810,30 +816,31 @@ For our omnibus test, we will use the same approach as we did for the RCBDs.
 #| tbl-cap: "ANOVA Table for Beer Judging Study"
 #| html-table-processing: none
 #| echo: true
-# Demo code of omnibus test ----
-parameters::model_parameters(
+# Code of Omnibus Test ----
+model_parameters(
   model = beerOmni, # <1>
   es_type = c("eta", "omega", "epsilon"),
-) %>%
+) |>
   dplyr::mutate( # <2>
     p = ifelse(
       test = is.na(p),
       yes = NA,
       no = pvalRound(p)
     )
-  ) %>%
-  knitr::kable(
+  ) |>
+  kable(
     digits = 4,
     col.names = c("Source", "SS", "df", "MS", "F", "p-value",
                   "Partial Eta Sq.", "Partial Omega Sq.", "Partial Epsilon Sq."),
     # caption = "ANOVA Table for Beer Judging Study",
     align = c('l',rep('c',8)),
     booktab = TRUE
-  ) %>%
-  kableExtra::kable_styling(
-    bootstrap_options = c("striped", "condensed"),
-    font_size = 12,
-    latex_options = c("scale_down", "HOLD_position")
+  ) |>
+  kable_classic(
+    html_font = "arial",
+    font_size = 14,
+    latex_options = c("HOLD_position"),
+    full_width = FALSE
   )
 
 ```
@@ -849,7 +856,8 @@ Since the One-way Within Subjects subjects is like a RCBD with one factor, we ca
 ```{r }
 #| label: beerReflEff
 #| echo: true
-# Use the block relative efficiency function ----
+# Use the Block Relative Efficiency Function ----
+## Loaded through the source command for my ANOVA tools
 block.RelEff(
   aov.obj = beerOmni,
   blockName = "judge",
@@ -864,7 +872,7 @@ Thus, we would need 8 times as many ratings for each beer as what we used in ord
 
 I want to provide you with an example of how I might write up the results from the Beer Judging study. The following paragraph is such an example.
 
-For our Within Subjects Repeated Measures design, we can see that there is a statistically significant difference in the scores that the judges gave due to the type of beer (#F(3,15)\approx 60.2#, *p* < 0.0001). The beer type accounted for just over 60 times as much variation as left unexplained, even after accounting for judge effects. Under the null hypothesis of no effect due to beer, we would only anticipate seeing such an extreme *F* ratio, less than 1/100th of a percent of the time. Further, we can see from the rather large effect sizes, that beer type accounts for around 90% of the variation in the judges' final scores (see @tbl-beerTable). The relative efficiency of our Within Subjects design is approximately 7.7; thus, we would need 8 times as many scores for each beer as what we currently have to get the same level of information. 
+For our Within Subjects Repeated Measures design, we can see that there is a statistically significant difference in the scores that the judges gave due to the type of beer ($F(3,15)\approx 60.2$, *p* < 0.0001). The beer type accounted for just over 60 times as much variation as left unexplained, even after accounting for judge effects. Under the null hypothesis of no effect due to beer, we would only anticipate seeing such an extreme *F* ratio, less than 1/100th of a percent of the time. Further, we can see from the rather large effect sizes, that beer type accounts for around 90% of the variation in the judges' final scores (see @tbl-beerTable). The relative efficiency of our Within Subjects design is approximately 7.7; thus, we would need 8 times as many scores for each beer as what we currently have to get the same level of information. 
 
 ### What if Sphericity is Violated?
 
@@ -875,8 +883,8 @@ If Sphericity is violated (i.e., the spherecity plot and Mauchly's Test lead you
 #| tbl-cap: "Sphericity Corrections"
 #| html-table-processing: none
 #| echo: true
-# Demo Code for Corrected Omnibus p-values ----
-correctedTable <- beerSphere$`Sphericity Corrections` %>% # <1>
+# Code for Corrected Omnibus p-values ----
+correctedTable <- beerSphere$`Sphericity Corrections` |> # <1>
   dplyr::select(GGe, `p[GG]`, HFe, `p[HF]`)
 
 correctedTable$`p[GG]` <- lapply( # <2>
@@ -888,18 +896,19 @@ correctedTable$`p[HF]` <- lapply( # <2>
   FUN = pvalRound
 )
 
-knitr::kable(
+kable(
   x = correctedTable,
   digits = 4,
   col.names = c("Greenhouse-Geisser", "p-value", "Huynh-Feldt", "p-value"),
   # caption = "Sphericity Corrections",
   align = "c",
   booktab = TRUE
-) %>%
-  kableExtra::kable_styling(
-    bootstrap_options = c("striped", "condensed"),
-    font_size = 12,
-    latex_options = c("HOLD_position")
+) |>
+  kable_classic(
+    html_font = "arial",
+    font_size = 14,
+    latex_options = c("HOLD_position"),
+    full_width = FALSE
   )
 
 ```
@@ -917,7 +926,7 @@ Due to the mixed effects model (i.e., the random effect of our subjects (judges)
 #| tbl-cap: "Marginal Means-Tukey 92\\% Adjustment"
 #| html-table-processing: none
 #| echo: true
-# Demo Code for Point Estimates using emmeans package ----
+# Code for Point Estimates Using the {emmeans} Package ----
 beerPH <- emmeans::emmeans(
   object = beerMixed, # <1>
   specs = pairwise ~ beer,
@@ -926,24 +935,24 @@ beerPH <- emmeans::emmeans(
 )
 
 ## Point Estimates
-as.data.frame(beerPH$emmeans) %>%
-  knitr::kable(
+as.data.frame(beerPH$emmeans) |>
+  kable(
     digits = 4,
     col.names = c("Type of Beer", "Marginal Mean","SE", "DF",
                   "Lower Bound","Upper Bound"),
     # caption = "Marginal Means-Tukey 92\\% Adjustment",
     align = c("l", rep("c", 5)),
     booktabs = TRUE
-  ) %>%
-  kableExtra::kable_styling(
-    bootstrap_options = c("striped", "condensed"),
-    font_size = 12,
-    latex_options = c("HOLD_position")
+  ) |>
+  kable_classic(
+    html_font = "arial",
+    font_size = 14,
+    latex_options = c("HOLD_position"),
+    full_width = FALSE
   )
 
 ```
 1. Notice that I used the mixed effects model, `beerMixed` here. The `beerOmni` model is only viable for the *omnibus* ANOVA table. 
-
 
 From @tbl-beerPE table we can make several statements. For example, we can note that the Craftsman beer accumulated points at a rate of 66.83 points per judge. Further, Red Mo's total score was 65.16 times as large as the number of judges who scored the beer.
 
@@ -958,20 +967,21 @@ You can also do the standard pairwise comparisons of the beer types.
 #| tbl-cap: "Marginal Means-Tukey 92\\% Adjustment"
 #| html-table-processing: none
 #| echo: true
-# Demo Code for Post Hoc Pairwise Comparisons ----
-as.data.frame(beerPH$contrasts) %>% # <1>
-  knitr::kable(
+# Code for Post Hoc Pairwise Comparisons ----
+as.data.frame(beerPH$contrasts) |> # <1>
+  kable(
     digits = 4,
     col.names = c("Comparison", "Difference","SE", "DF",
                   "t Statistic","p-value"),
     # caption = "Marginal Means-Tukey 92\\% Adjustment",
     align = c("l", rep("c", 5)),
     booktabs = TRUE
-  ) %>%
-  kableExtra::kable_styling(
-    bootstrap_options = c("striped", "condensed"),
-    font_size = 12,
-    latex_options = c("HOLD_position")
+  ) |>
+  kable_classic(
+    html_font = "arial",
+    font_size = 14,
+    latex_options = c("HOLD_position"),
+    full_width = FALSE
   )
 
 ```
@@ -988,37 +998,38 @@ Just as with past models and pairwise comparisons, we can also get effect size e
 #| tbl-cap: "Effect Sizes for Beer Judging Study"
 #| html-table-processing: none
 #| echo: true
-# Demo Code for Post Hoc Effect Sizes ----
-tempEMM <- emmeans::emmeans(
+# Code for Post Hoc Effect Sizes ----
+tempEMM <- emmeans(
   object = beerMixed, # <1>
   specs = "beer"
 )
 
 # Pass the stored marginals into the effect size function
-cohenTemp <- emmeans::eff_size(
+cohenTemp <- eff_size(
   object = tempEMM,
   sigma = sigma(beerMixed),
   edf = df.residual(beerMixed)
 )
 
 # Make a nice table
-as.data.frame(cohenTemp) %>%
-  dplyr::mutate(
+as.data.frame(cohenTemp) |>
+  mutate(
     ps = probSup(effect.size),
     .after = effect.size
-  ) %>%
-  dplyr::select(contrast, effect.size, ps) %>%
-  knitr::kable(
+  ) |>
+  dplyr::select(contrast, effect.size, ps) |>
+  kable(
     digits = 3,
     col.names = c("Comparison", "Cohen's d", "Probability of Superiority"),
     align = "lcc",
     # caption = "Effect Sizes for Beer Judging Study",
     booktab = TRUE
-  ) %>%
-  kableExtra::kable_styling(
-    bootstrap_options = c("striped", "condensed"),
-    font_size = 12,
-    latex_options = "HOLD_position"
+  ) |>
+  kable_classic(
+    html_font = "arial",
+    font_size = 14,
+    latex_options = c("HOLD_position"),
+    full_width = FALSE
   )
 
 ```
@@ -1047,7 +1058,7 @@ Checking the appropriateness of ANOVA methods, including the Nested Repeated Mea
 #| fig-cap: "Hasse Diagram for Shoe Advertisement Study"
 #| fig-alt: "Hasse diagram for shoe ad study"
 #| aria-describedby: "shoesHDLD"
-# Demo Code for Hasse Diagram for Shoe Advertisement Study ----
+# Code for Hasse Diagram for Shoe Advertisement Study ----
 modelLabels <- c("1 Sell Shoes 1", "2 Campaign 1", "10 (Market) 8", "3 Time Point 2",
                  "6 Campaign × Time Point 2", "30 (Markets X Time) 16")
 modelMatrix <- matrix(
@@ -1059,7 +1070,8 @@ modelMatrix <- matrix(
   ncol = 6,
   byrow = FALSE
 )
-hasseDiagram::hasse(
+
+hasse(
  data = modelMatrix,
  labels = modelLabels
 )
@@ -1078,7 +1090,6 @@ hasseDiagram::hasse(
 </details>
 ```
 
-
 ## Prepare the Data
 
 The shoe sales data comes to us in the *wide* format. We will want to make a long format version.
@@ -1086,7 +1097,7 @@ The shoe sales data comes to us in the *wide* format. We will want to make a lon
 ```{r}
 #| label: shoesData
 #| echo: true
-# Demo Code for reading in data ----
+# Code for Reading in Data ----
 shoesWide <- read.table(
   file = "https://raw.github.com/neilhatfield/STAT461/master/dataFiles/shoes.csv",
   header = TRUE,
@@ -1097,12 +1108,12 @@ shoesWide$campaign <- as.factor(shoesWide$campaign)
 shoesWide$market <- as.factor(shoesWide$market)
 
 # Make a long version of the data
-shoesLong <- tidyr::pivot_longer(
+shoesLong <- pivot_longer(
   data = shoesWide,
-  cols = dplyr::starts_with("t"),
+  cols = starts_with("t"),
   names_to = "time",
   values_to = "sales"
-) %>%
+) |>
   mutate(
     time = case_match( # <1>
       .x = time,
@@ -1137,7 +1148,7 @@ This leads us to creating our omnibus model. We will use the `aov` function as w
 #| label: shoeModel1
 #| echo: true
 #| warning: true
-# Demo Code for Omnibus Model ----
+# Code for Omnibus Model ----
 shoesModel <- aov(
   formula = sales ~ campaign * time + Error(market %in% campaign), # <1>
   data = shoesLong
@@ -1146,7 +1157,12 @@ shoesModel <- aov(
 ```
 1. Notice that campaign gets listed twice: once for it's roll as a factor and once was what market is nested inside.
 
-Below the code chunk you'll see the warning: `Error() model is singular`. This message is trying to alert us to the fact that we have run out of *degrees of freedom* and therefore can't fully fit the model. While it might seem strange to be wanting to see a warning, we do in this case. That is because the final interaction term in our model (i.e., subject~(campaign)~ x time) uses up all remaining *degrees of freedom*. However, for the nested repeated measures design, this is expected.
+After running the above code, you may see warning message in your console:
+
+>`Warning in aov(formula = sales ~ campaign * time + Error(market %in% campaign),  :
+  Error() model is singular`
+
+This message is trying to alert us to the fact that we have run out of *degrees of freedom* and therefore can't fully fit the model. While it might seem strange to be wanting to see a warning, we do in this case. That is because the final interaction term in our model (i.e., subject~(campaign)~ x time) uses up all remaining *degrees of freedom*. However, for the nested repeated measures design, this is expected.
 
 :::{.callout-tip}
 While we want to see this warning message, it is best to *not* include it in your report as it could cause your readers to wonder what is going on.
@@ -1157,8 +1173,8 @@ Since we don't have a typical Residuals/Error term, we need to use an alternativ
 ```{r}
 #| label: shoeModel2
 #| echo: true
-# Demo code for nlme package ----
-shoesAssumptions <- nlme::lme(
+# Code for Using the {nlme} Package ----
+shoesAssumptions <- lme(
   data = shoesLong,
   fixed = sales ~ campaign * time, # <1>
   random = ~ 1|market # <2>
@@ -1166,9 +1182,9 @@ shoesAssumptions <- nlme::lme(
 
 ```
 1. Notice that instead of a single formula statement we separate the formula into *fixed* terms formula set...
-2. As well as a *random* terms formula set. Use the `1|` in front of your random effect term.
+2. and a *random* terms formula set. Use the `1|` in front of your random effect term.
 
-Unfortunately, to the best of my knowledge the `{rstatix}` package does not support nested repeated measures designs for testing sphericity. 
+To the best of my knowledge the `{rstatix}` package does not support nested repeated measures designs for testing sphericity. 
 
 ## Assessing the Assumptions
 
@@ -1183,8 +1199,8 @@ As always, we can use a QQ plot and the *Sample Skewness* and *Sample Excess Kur
 #| fig-alt: "QQ plot for Shoe Ad study"
 #| aria-describedby: "shoesQQResLD"
 #| echo: true
-# Demo Code for QQ plot for residuals ----
-car::qqPlot(
+#  Code for QQ plot for Residuals ----
+qqPlot(
   x = residuals(shoesAssumptions), # <1>
   distribution = "norm",
   envelope = 0.90,
@@ -1227,15 +1243,15 @@ For the Subject effects following a Gaussian distribution, we will need to use t
 #| fig-alt: "Market Effects QQ Plot ofr Shoe Ad Study"
 #| aria-describedby: shoesSubQQLD
 #| echo: true
-# Demo Code for Market Effects ----
+# Code for Market Effects ----
 marketEffects <- unlist(
-  lme4::ranef(
+  ranef(
     object = shoesAssumptions,
     whichel = c("market")
   )
 )
 
-car::qqPlot(
+qqPlot(
   x = marketEffects,
   distribution = "norm",
   envelope = 0.90,
@@ -1277,7 +1293,7 @@ For homoscedasticity, we will make use of the Tukey-Anscombe plot once again.
 #| fig-alt: "Tukey-Anscombe plot for Shoe Ad study"
 #| aria-describedby: "shoesTALD"
 #| echo: true
-# Demo Code for Tukey-Anscombe Plot ----
+# Code for Tukey-Anscombe Plot ----
 ggplot(
   data = data.frame(
     residuals = residuals(shoesAssumptions),
@@ -1343,7 +1359,7 @@ A time series plot shows us how some attribute changes over time. For Nested Rep
 #| fig-alt: "Time series growth curves by campain and market"
 #| aria-describedby: "shoesGrowthLD"
 #| echo: true
-# Demo Code for Growth Curves ----
+# Code for Growth Curves ----
 ggplot(
   data = shoesLong,
   mapping = aes(
@@ -1371,7 +1387,7 @@ ggplot(
 ```
 1. Here is where creating the `marketNum` column comes in handy. This let's me use recycle the color, point shapes, and line types relative to the campaign.
 2. Notice that the `grouping` aesthetic is the original `market`, not the `marketNum`.
-3. By placing `\n` inside the label, you can introduce a line break in a `ggplot` title. Useful for long titles.
+3. By placing `\n` inside the label, you can introduce a line break in a `ggplot` text; useful for when you have long labels.
 
 ```{=html}
 <details id=shoesGrowthLD>
@@ -1414,7 +1430,7 @@ The idea behind sphericity is that we have essentially the same levels of variat
 #| fig-alt: "Sphericity plot for Shoe Ad study"
 #| aria-describedby: "shoesSphereLD"
 #| echo: true
-# Demo Code for Sphericity Plot ----
+# Code for Sphericity Plot ----
 sphericityPlot(
   dataWide = shoesWide,
   subjectID = c("market", "campaign"), 
@@ -1454,7 +1470,7 @@ The first step is to extract the pieces that we need and then construct all of t
 ```{r }
 #| label: buildShoeTable
 #| echo: true
-# Demo code for building an ANOVA Table ----
+# Code for Building an ANOVA Table ----
 ## Nested Repeated Measures
 ## We have to custom build the ANOVA table
 shoesTemp <- summary(shoesModel) # <1>
@@ -1488,18 +1504,18 @@ Once we've built the data for the table, we can then create on using the `kable`
 #| tbl-cap: "ANOVA Table for Shoe Advertisement Study"
 #| html-table-processing: none
 #| echo: true
-# Demo Code for Omnibus ANOVA Table ----
-shoesOmni %>%
+# Code for Omnibus ANOVA Table ----
+shoesOmni |>
   tibble::rownames_to_column(
     var = "Source"
-  ) %>%
+  ) |>
   dplyr::mutate(
     `Pr(>F)` = ifelse(
       test = is.na(`Pr(>F)`),
       yes = NA,
       no = pvalRound(`Pr(>F)`, digits = 3)
     )
-  ) %>%
+  ) |>
   knitr::kable(
     digits = 3,
     col.names = c("Source", "df", "SS", "MS", "F", "p-value"),
@@ -1507,11 +1523,12 @@ shoesOmni %>%
     align = c('l',rep('c',5)),
     booktab = TRUE,
     format.args = list(big.mark = ",")
-  ) %>%
-  kableExtra::kable_styling(
-    bootstrap_options = c("striped", "condensed"),
-    font_size = 12,
-    latex_options = c("HOLD_position")
+  ) |>
+  kable_classic(
+    html_font = "arial",
+    font_size = 14,
+    latex_options = c("HOLD_position"),
+    full_width = FALSE
   )
 
 ```
@@ -1525,15 +1542,15 @@ For point estimates, you might want to look at both Campaign and Time Effects.
 ```{r}
 #| label: shoesPH
 #| echo: true
-# Demo Code for Using emmeans ----
-shoesCampaignPH <- emmeans::emmeans(
+# Code for Using the {emmeans} Package ----
+shoesCampaignPH <- emmeans(
   object = shoesModel,
   specs = pairwise ~ campaign,
   adjust = "tukey",
   level = 0.99
 )
 
-shoesTimePH <- emmeans::emmeans(
+shoesTimePH <- emmeans(
   object = shoesModel,
   specs = pairwise ~ time,
   adjust = "tukey",
@@ -1549,21 +1566,22 @@ From this point you can make the various tables.
 #| tbl-cap: "Campaign Marginal Means-Tukey 99\\% Adjustment"
 #| html-table-processing: none
 #| echo: true
-# Demo Code Point Estimates ----
+# Code Point Estimates ----
 ## Campaign Effects
-as.data.frame(shoesCampaignPH$emmeans) %>%
-  knitr::kable(
+as.data.frame(shoesCampaignPH$emmeans) |>
+  kable(
     digits = 4,
     col.names = c("Campaign", "Marginal Mean","SE", "DF",
                   "Lower Bound","Upper Bound"),
     # caption = "Campaign Marginal Means-Tukey 99\\% Adjustment",
     align = c("l", rep("c", 5)),
     booktabs = TRUE
-  ) %>%
-  kableExtra::kable_styling(
-    bootstrap_options = c("striped", "condensed"),
-    font_size = 12,
-    latex_options = c("HOLD_position")
+  ) |>
+  kable_classic(
+    html_font = "arial",
+    font_size = 14,
+    latex_options = c("HOLD_position"),
+    full_width = FALSE
   )
 
 ```
@@ -1573,21 +1591,22 @@ as.data.frame(shoesCampaignPH$emmeans) %>%
 #| tbl-cap: "Time Point Marginal Means-Tukey 99\\% Adjustment"
 #| html-table-processing: none
 #| echo: true
-# Demo Code Point Estimates ----
+# Code Point Estimates ----
 ## Time Point Effects
-as.data.frame(shoesTimePH$emmeans) %>%
-  knitr::kable(
+as.data.frame(shoesTimePH$emmeans) |>
+  kable(
     digits = 4,
     col.names = c("Time Point", "Marginal Mean","SE", "DF",
                   "Lower Bound","Upper Bound"),
     # caption = "Time Point Marginal Means-Tukey 99\\% Adjustment",
     align = c("l", rep("c", 5)),
     booktabs = TRUE
-  ) %>%
-  kableExtra::kable_styling(
-    bootstrap_options = c("striped", "condensed"),
-    font_size = 12,
-    latex_options = c("HOLD_position")
+  ) |>
+  kable_classic(
+    html_font = "arial",
+    font_size = 14,
+    latex_options = c("HOLD_position"),
+    full_width = FALSE
   )
 
 ```
@@ -1605,21 +1624,22 @@ For a factor with only two levels, the pairwise comparison __will be equivalent_
 #| tbl-cap: "Campaign Comparison-Tukey 99\\% Adjustment"
 #| html-table-processing: none
 #| echo: true
-# Demo Code Point Estimates ----
+# Code Point Estimates ----
 ## Pairwise on Campaign
-as.data.frame(shoesCampaignPH$contrasts) %>%
-  knitr::kable(
+as.data.frame(shoesCampaignPH$contrasts) |>
+  kable(
     digits = 4,
     col.names = c("Comparison", "Difference","SE", "DF",
                   "t Statistic","p-value"),
     # caption = "Campaign Comparison-Tukey 99\\% Adjustment",
     align = c("l", rep("c", 5)),
     booktabs = TRUE
-  ) %>%
-  kableExtra::kable_styling(
-    bootstrap_options = c("striped", "condensed"),
-    font_size = 12,
-    latex_options = c("HOLD_position")
+  ) |>
+  kable_classic(
+    html_font = "arial",
+    font_size = 14,
+    latex_options = c("HOLD_position"),
+    full_width = FALSE
   )
 
 ```
@@ -1631,21 +1651,22 @@ The findings from @tbl-shoesTable and affirmed by @tbl-shoesPHC point suggest th
 #| tbl-cap: "Time Point-Tukey 99\\% Adjustment"
 #| html-table-processing: none
 #| echo: true
-# Demo Code Point Estimates ----
+# Code Point Estimates ----
 ## Pairwise on Time Point
-as.data.frame(shoesTimePH$contrasts) %>%
-  knitr::kable(
+as.data.frame(shoesTimePH$contrasts) |>
+  kable(
     digits = 4,
     col.names = c("Comparison", "Difference","SE", "DF",
                   "t Statistic","p-value"),
     # caption = "Time Point-Tukey 99\\% Adjustment",
     align = c("l", rep("c", 5)),
     booktabs = TRUE
-  ) %>%
-  kableExtra::kable_styling(
-    bootstrap_options = c("striped", "condensed"),
-    font_size = 12,
-    latex_options = c("HOLD_position")
+  ) |>
+  kable_classic(
+    html_font = "arial",
+    font_size = 14,
+    latex_options = c("HOLD_position"),
+    full_width = FALSE
   )
 
 ```
