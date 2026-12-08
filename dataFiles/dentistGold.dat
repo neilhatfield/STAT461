@@ -3,34 +3,34 @@
 #
 # This is a partial version of the data.
 #
-Dentist       Method                Hardness
-1             Condensing            792
-1             Condensing            824
-1             Hand-mallet           772
-1             Hand-mallet           772
-1             Mechanical mallet     782
-1             Mechanical mallet     803
-2             Condensing            803
-2             Condensing            803
-2             Hand-mallet           752
-2             Hand-mallet           772
-2             Mechanical mallet     715
-2             Mechanical mallet     707
-3             Condensing            715
-3             Condensing            724
-3             Hand-mallet           792
-3             Hand-mallet           715
-3             Mechanical mallet     762
-3             Mechanical mallet     606
-4             Condensing            673
-4             Condensing            946
-4             Hand-mallet           657
-4             Hand-mallet           743
-4             Mechanical mallet     690
-4             Mechanical mallet     245
-5             Condensing            634
-5             Condensing            715
-5             Hand-mallet           649
-5             Hand-mallet           724
-5             Mechanical mallet     724
-5             Mechanical mallet     627
+ Dentist       Method                Hardness
+ 1             Condensing            792
+ 1             Condensing            824
+ 1             Hand-mallet           772
+ 1             Hand-mallet           772
+ 1             Mechanical mallet     782
+ 1             Mechanical mallet     803
+ 2             Condensing            803
+ 2             Condensing            803
+ 2             Hand-mallet           752
+ 2             Hand-mallet           772
+ 2             Mechanical mallet     715
+ 2             Mechanical mallet     707
+ 3             Condensing            715
+ 3             Condensing            724
+ 3             Hand-mallet           792
+ 3             Hand-mallet           715
+ 3             Mechanical mallet     762
+ 3             Mechanical mallet     606
+ 4             Condensing            673
+ 4             Condensing            946
+ 4             Hand-mallet           657
+ 4             Hand-mallet           743
+ 4             Mechanical mallet     690
+ 4             Mechanical mallet     245
+ 5             Condensing            634
+ 5             Condensing            715
+ 5             Hand-mallet           649
+ 5             Hand-mallet           724
+ 5             Mechanical mallet     724
+ 5             Mechanical mallet     627
