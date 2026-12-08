@@ -1,0 +1,672 @@
+---
+title: "Random and Mixed Effects ANOVA Models"
+subtitle: "Parametric Shortcuts"
+author: 
+  - name: "Neil J. Hatfield"
+    orcid: 0000-0003-1807-6946
+copyright:
+  holder: Neil J. Hatfield
+  year: 2026
+license: "CC BY-NC-SA"
+date-modified: now
+latex-tinytex: true
+lang: en
+format: 
+  html:
+    embed-resources: true
+    number-sections: true
+    code-annotations: below
+    fig-align: center
+    toc: true
+    toc-depth: 4
+    toc-location: right
+    cap-location: top
+    link-external-newwindow: true
+    code-overflow: wrap
+execute: 
+  echo: false
+  warning: false
+---
+
+This guide covers how to use parametric shortcuts for ANOVA models where we're focused on Random and Mixed Effects designs. Keep in mind that when talk about *Random Effects* ANOVA models, we are envisioning one in which *all* factors of interest are random effects; *Mixed Effects* ANOVA models mean that we have some factors as random effects and some as fixed effects. Both types of Repeated Measures designs often fall into the camp of Mixed Effects ANOVA.
+
+The primary example in this guide will be a Random Effects ANOVA model.
+
+# Getting Ready
+
+As always, we need to ensure that we have get R set up for us to have success. This includes loading packages, setting global options, and loading in any additional tools as well as loading our data.
+
+## Loading Packages, Setting Options, Loading Additional Tools
+
+In this guide, we will make use of several packages. Specifically, we will use `{tidyverse}`, `{hasseDiagram}`, `{knitr}`, `{kableExtra}`, `{psych}`, `{car}`, `{DescTools}`, `{parameters}` and `{lme4}`. 
+
+We also need to specify that we're using the [factor] effects sum to zero constraint (side condition). I'll also use the option to keep empty table cells empty. We can also load my helper tools. The following code chunk shows doing all three of these tasks. 
+
+```{r}
+#| label: documentStart
+#| echo: true
+#| results: hide
+# Load useful packages ----
+packages <- c("tidyverse", "hasseDiagram", "knitr", "kableExtra",
+              "psych", "car", "DescTools", "parameters", "lme4")
+lapply(
+  X = packages,
+  FUN = library,
+  character.only = TRUE,
+  quietly = TRUE
+)
+
+# Set options ----
+options(contrasts = c("contr.sum", "contr.poly"))
+options(knitr.kable.NA = "")
+
+# Load additional tools ----
+source("https://raw.github.com/neilhatfield/STAT461/master/rScripts/ANOVATools.R")
+
+# Custom Color Palette ----
+psuPalette <- c("#1E407C", "#BC204B", "#3EA39E", "#E98300",
+                "#999999", "#AC8DCE", "#F2665E", "#99CC00")
+
+```
+
+### Key Package 
+
+In the above package list, you'll notice the `{lme4}` package. This is the key package that we'll leverage for Random Effects (and Mixed Effects) Models. If you used the `checkSetup` function, then you should have this package installed. If you didn't, you'll want to install this package (`install.packages("lme4")`).
+
+:::{.callout-tip}
+If you ran the `checkSetup` function I created and put at the top of the R/RStudio resources page in Canvas, then you should have all of the packages installed.
+
+:::
+
+### Extra Package to Install
+
+Depending on what you want to generate in your results, you may need to install an extra package. In particular, if you want to generate confidence intervals for the different variance components, you'll need to install the `{merDeriv}` package using `install.packages("merDeriv")`. Once installed, the `{parameters}` package can automatically make use of it as needed.
+
+# Example Contexts
+
+Our main contexts for this guide will be the Fabric Strength Study and the Hardness of Dental Gold Study.
+
+## The Fabric Strength Study
+
+A textile company weaves fabric on a large number of looms which they then supply to other companies. As such, they would like the looms to be as homogeneous as possible so that the fabric has the same strength. One of the process engineers suspects that in addition to naturally occurring variation in the fabric strength within a bolt, there is variation in the strength due to what loom gets used. You will be allowed to use four of the company's looms and create 1 bolt of the same type of fabric (1 bolt = 100 yards). You will test four, 3-inch squares from each bolt for the fabric strength.
+
+At first blush, this situation looks like a One-way ANOVA (Complete Randomized Design) but there is the added wrinkle that we are going to need to develop a random sampling method to pick which four looms we will use in the study. Thus, we have a random effect for our factor. 
+
+The core research question that we're wrestling with is "Does the population of looms impact the strength of a certain type of fabric weaved on them?" Notice how the question draws upon the whole population of looms, not just the particular looms we use in the study. This is a defining hallmark between fixed and random effects for our factor(s). For a fixed effect factor, we really only care about the levels that we explicitly use in the study. For a random effect, we actually care about *all levels* of the factor but acknowledge that we can't realistically use every single one in our study. For instance, textile company may have several hundred looms (some have 1000s). Incorporating *all* of them into our study would make the study unwieldy at best.
+
+### Load the Data
+
+We can load the data from an available CSV file. However, we will need to do some basic data wrangling to ensure that we can fit our models appropriately. Primarily, we need to convert the 1-4 integer values into a factor with meaningful values.
+
+```{r}
+#| label: loadFabricData
+#| echo: true
+# Load Data ----
+fabric <- read.table(
+  file = "https://raw.github.com/neilhatfield/STAT461/main/dataFiles/fabric.csv",
+  header = TRUE,
+  sep = ","
+)
+
+# Set Loom to be a Factor not integers ----
+fabric$loom <- recode_values(
+  x = fabric$loom,
+  1 ~ "Loom 1",
+  2 ~ "Loom 2",
+  3 ~ "Loom 3",
+  4 ~ "Loom 4",
+  ptype = factor(levels = c("Loom 1", "Loom 2", "Loom 3", "Loom 4"))
+)
+
+```
+
+## Hardness of Dental Gold Study
+
+For this particular study, we're going to explore the hardness of gold fillings. Our response is the sum of 10 separate hardness readings and we had two factors. The first is the method used to create the filling. This will be a fixed effect with three levels: condensing (using a special tool to pack the gold into the filling), hand-malleting (tapping the condenser tool with a small hammer), and mechanical-malleting (a hammer is built into the condenser and automatically gives taps). The second factor will be the five dentists that we randomly sampled from a broader set of dentists from a School of Dentistry.
+
+Each dentist will use each method and they will use each method twice. This will give us two faux cavities to the measure the response (hardness of the filling) on.
+
+:::{.callout-note}
+### Within Subject Repeated Measure Design?
+
+At first glance you might be tempted to think this dental study is a Within Subjects Repeated Measure design. After all, we're re-using the five dentists: each one is using every level of the factor method. The key here to think about what is the experimental unit and the treatments. The experimental unit is a faux cavity. A treatment consists of both some dentist and some method. Thus, this is actually a Two-way Mixed Effects ANOVA design.
+
+:::
+
+### Load the Data
+
+We can load the data from an available DAT file. We will need to be sure to tell R to treat both of our factors as factors.
+
+```{r}
+#| label: loadDentalData
+#| echo: true
+# Load Data ----
+dentalGold <- read.table(
+  file = "https://raw.github.com/neilhatfield/STAT461/main/dataFiles/dentistGold.dat",
+  header = TRUE,
+  sep = ""
+)
+
+dentalGold$Dentist <- as.factor(dentalGold$Dentist)
+dentalGold$Method <- as.factor(dentalGold$Method)
+
+```
+
+# Check Appropriateness of Model
+
+As with our other models, we have some necessary conditions to check to ensure that we are fitting an appropriate model. As we have been doing since Unit 3, checking for whether ANOVA methods are appropriate for answering our SRQ comes down to the following:
+
++ Do we have a quantitative response?
++ Do we have two or more categorical/qualitative factors? (If only one, then we're not factorial ANOVA.)
++ Do we have enough *Degrees of Freedom* to be able to estimate the Main Effects and Interactions?
++ Do we have enough *Degrees of Freedom* for estimating residuals/errors?
++ Do we have an additive model *up to interaction terms*?
+
+We will add on one additional question to think about:
+
++ Are we interested in only specific levels of our factor(s) or are we interested in the whole population of levels/the factor in general?
+
+If we were only interested in specific levels, then we have a fixed effect context. If we are interested in the whole population of levels for our factor(s), then we need a random effect. This second can also be thought of as us being interested in the factor's effect in general rather than that of any particular level.
+
+As before, our knowledge of the study design and the Hasse diagram can help us out.
+
+## Fabric Study Example
+
+In our Fabric study, we can start by examining the Hasse diagram (@fig-loomHD). Notice that our factor's label is enclosed in parentheses (i.e., `(loom)`). Remember that parentheses around the label indicate that we have a random effect.
+
+```{r}
+#| label: fig-loomHD
+#| fig-cap: "Hasse Diagram for Fabric Strength Study"
+#| fig-alt: "A Hasse diagram for the fabric strength study."
+#| aria-describedby: "loomHDLD"
+#| fig-height: 2
+# Hasse Diagram ----
+modelLabels <- c("1 Make fabric 1", "4 (loom) 3", "16 (Squares) 12")
+modelMatrix <- matrix(
+  data = c(FALSE, FALSE, FALSE, TRUE, FALSE, FALSE, TRUE, TRUE, FALSE),
+  nrow = 3,
+  ncol = 3,
+  byrow = FALSE
+)
+
+hasse(
+ data = modelMatrix,
+ labels = modelLabels
+)
+
+```
+```{=html}
+<details id=loomHDLD>
+  <summary>Long Description</summary>
+  <p>The Hasse diagram has three nodes in three levels. Nodes are sequentially connected by downwards pointing arrows.</p>
+  <p>The first node at the top level says "1 Make fabric 1".</p>
+  <p>The second node in the second level and says "4 (loom) 3".</p>
+  <p>The third and final node is on the lowest level and says "16 (Squares) 12".</p>
+</details>
+```
+
+We meet all of the necessary conditions in the Fabric Study (a quantity for the response, a quality as the factor, sufficient *Degrees of Freedom* to estimate all effects, sufficient *Degrees of Freedom* to estimate errors/residuals, and a random effect).
+
+## Dental Gold Study
+
+For the study on the hardness of dental gold, we can examine the Hasse diagram in @fig-goldHD. In this Two-way Mixed Effects ANOVA model, we will go ahead and note that we have satisified all of the necessary conditions.
+
+```{r}
+#| label: fig-goldHD
+#| fig-cap: "Hasse Diagram for the Hardness of Dental Gold Study"
+#| fig-alt: "A Hasse diagram for the hardness of dental gold study."
+#| aria-describedby: "goldHDLD"
+#| fig-height: 2
+# Hasse Diagram ----
+modelLabels <- c("1 Hardness Benchmark 1", "5 (Dentist) 4", "3 Method 2",
+                 "15 (Dentist X Method) 8", "30 (faux cavity) 15")
+modelMatrix <- matrix(
+  data = c(FALSE, TRUE, TRUE, TRUE, TRUE,
+           FALSE, FALSE, FALSE, TRUE, TRUE,
+           FALSE, FALSE, FALSE, TRUE, TRUE,
+           FALSE, FALSE, FALSE, FALSE, TRUE,
+           FALSE, FALSE, FALSE, FALSE, FALSE),
+  nrow = 5,
+  ncol = 5,
+  byrow = TRUE
+)
+
+hasse(
+ data = modelMatrix,
+ labels = modelLabels
+)
+
+```
+```{=html}
+<details id=goldHDLD>
+  <summary>Long Description</summary>
+  <p>The Hasse diagram has five nodes in four levels. Nodes are sequentially connected by downwards pointing arrows.</p>
+  <p>The first node at the top level says "1 Hardness Benchmark 1".</p>
+  <p>The left node in the second level says "5 (Dentist) 4".</p>
+  <p>The right node in the second level says "3 Method 2".</p>
+  <p>The fourth node is in third level and says "15 (Dentist X Method) 8".</p>
+  <p>The fifth and final node is on the lowest level and says "30 (faux cavity) 15".</p>
+</details>
+```
+
+We meet all of the necessary conditions in the Fabric Study (a quantity for the response, a quality as the factor, sufficient *Degrees of Freedom* to estimate all effects, sufficient *Degrees of Freedom* to estimate errors/residuals, and a random effect).
+
+# Fitting the Model
+
+Keep in mind that Random Effects (and Mixed Effects) models still follow the same decomposition process as we've established for Fixed Effects models. The only difference is where we focus our attention for inferences: the population of factor levels rather than individual factor/treatment effects.
+
+Unlike with Repeated Measures designs, we will need to use the `lmer` function from the `{lme4}` package to fit our model as opposed to the `aov` function of base R.
+
+```{r}
+#| label: fitLoomModels
+#| echo: true
+# Fit the Model for Fabric Strength Study ----
+fabricRandom <- lmer( # <1>
+  formula = strength ~ (1|loom), # <2>
+  data = fabric
+)
+
+## Fitting the WRONG, Fixed Effects Model
+### This is for a later example.
+fabricFixed <- aov( # <3>
+  formula = strength ~ loom,
+  data = fabric
+)
+
+```
+1. We need to use the `lmer` function in place of `aov` so that we can specify the random effect.
+2. While the `formula` argument uses the same general notion (i.e., `response ~ factor`), we need to specify what type of random effect we want. The notation `(1|loom)` tells R to fit an additive effect and separate, individual effects for each observed level of `loom`.
+3. This `aov` call is wrong for a random effects model.
+
+## Two Approaches to Writing the Formula Statement
+
+When working with `lmer`, there are two approaches you can take for writing the `formula` argument. The first is that you can rely on defaults and focus just on specifying your random effects and the second is that you can be more explicit. In either case, you can get rather specific for your random effect terms. What I'm talking about here has to do with other aspects of our model.
+
+Consider the following two models in the formula notation: `response ~ (1|factor)` and `response ~ 1 + (1|factor)`. These two formulas highlight the use of defaults (the first) and being explicit (the second). The `1 +` explicitly indicates that we want the model to include a term for the Grand Mean. By default, R will go ahead and fit this term. However, the explicit formulation highlights that if we wanted we could omit the Grand Mean from our model entirely: `response ~ 0 + (1|factor)`. This is something to keep mind as your build your models.
+
+## A Few Key Differences Between Random and Fixed Effects Models
+
+While both random effects and fixed effects models draw upon the same decomposition idea, the two models result in some important differences.
+
+@fig-residualComp shows the residuals from the fixed effects model on the vertical axis and the ones from the random effects model on the horizontal axis as well as a reference line of $y=x$. While the points are close to the reference line, notice that none of the points actually lie on the line. In other words, for none of our observations are the residuals from these two models equal to each other.
+
+```{r}
+#| label: fig-residualComp
+#| fig-cap: "Comparison of Residauls from Fixed and Random Effect Models"
+#| fig-alt: "Scatter plot of the residuals from the fixed and random effect models."
+#| aria-describedby: "residualCompLD"
+#| echo: false
+# Scatter Plot Comparing the Residuals from the Two Types of Models ----
+ggplot(
+  data = data.frame(
+    randomRes = residuals(fabricRandom),
+    fixedRes = residuals(fabricFixed)
+  ),
+  mapping = aes(x = randomRes, y = fixedRes)
+) +
+  geom_point() +
+  geom_abline(intercept = 0, slope = 1) +
+  coord_fixed() +
+  labs(
+    x = "Random Effects Model Residuals",
+    y = "Fixed Effects Model Residuals"
+  ) +
+  theme_bw()
+
+```
+```{r}
+description <- BrailleR::VI(x = last_plot())
+```
+```{=html}
+<details id=residualCompLD>
+  <summary>Long Description</summary>
+  `r paste(description$text, collapse = " ")`
+  <p><em>Description automatically generated by the {BrailleR} package.</em></p>
+</details>
+```
+
+We can see something similar when we compare the factor effects in @fig-effectComp. In general the factor effects will be smaller in magnitude when we treat them as random effects as opposed to fixed effects. 
+
+```{r}
+#| label: fig-effectComp
+#| fig-cap: "Comparison of Factor Effects from Fixed and Random Effects Models"
+#| fig-alt: "Scatter plot of factor effects from fixed and random effects models."
+#| aria-describedby: "effectCompLD"
+#| echo: false
+# Scatter Plot Comparing Factor Effects Betweeen Fixed and Random Effects Models ----
+ggplot(
+  data = data.frame(
+    randEff = ranef(fabricRandom)$loom[[1]],
+    fixedEff = dummy.coef(fabricFixed)$loom
+  ),
+  mapping = aes(x = randEff, y = fixedEff)
+) +
+  geom_point() +
+  geom_abline(intercept = 0, slope = 1) +
+  coord_fixed() +
+  labs(
+    x = "Factor Effects from Random Effects Model",
+    y = "Factor Effects from Fixed Effects Model"
+  ) +
+  theme_bw()
+
+```
+```{r}
+description <- BrailleR::VI(x = last_plot())
+```
+```{=html}
+<details id=effectCompLD>
+  <summary>Long Description</summary>
+  `r paste(description$text, collapse = " ")`
+  <p><em>Description automatically generated by the {BrailleR} package.</em></p>
+</details>
+```
+
+This shrinkage towards zero stems from the more complicated variance structure that we have in Random Effects Models. Recall that we have $Var[Y]=\sigma^2_{\alpha}+\sigma^2$ in the Random Effects model. The larger the relative magnitude of residual (error) variance is to the random effect variance (i.e., $\frac{\sigma^2}{\sigma^2_{\alpha}}$), the more the random effects shrink. 
+
+## Mixed Effects Model
+
+For the Dental Gold study, we need to indicate our Mixed Effects model. For this model, I'm going to take a more explicit approach for writing the formula.
+
+```{r}
+#| label: fitDentalModels
+#| echo: true
+# Fit the Model for Dental Gold Study ----
+dentalMixed <- lmer( 
+  formula = Hardness ~ 1 + (1|Dentist) + Method + (1|Dentist:Method),
+  data = dentalGold
+)
+
+```
+
+# Assessing Assumptions
+
+When we go to test the model for a Random Effects (or Mixed Effects) model, there are a couple of things to keep in mind.
+
+1. Identify which approach you're taking to build the sampling distribution for the *F* ratio. That is, are you taking the parametric shortcut, nonparametric, simulation, etc.
+2. Identify which underlying model you're working with: One-way, One-way + Block, Factorial, ANCOVA, Within Subjects Repeated Measures, etc.
+3. With those two pieces identified, you can now build out your initial list of assumptions to check.
+4. Add on the additional assumptions for your factors that are random effects.
+
+In other words, you will need to assess the assumptions that go with the approach that you have if you had a fixed effect model plus now the assumption that our factor effects come from given Gaussian distribution, centered at zero and with constant variance. That is, our factor effects, $\alpha_i$ are 
+
+$$\alpha_i\overset{iid}{\sim}\mathcal{N}(0,\sigma^2_{\alpha})$$
+
+Keep in mind that with all of these assumptions, our model for the variation in the response now looks like $Var[Y]=\sigma^2_{\alpha}+\sigma^2$.
+
+## Fabric Strength Study
+
+For the Fabric Strength study, we will want to take the parametric shortcut for a one-way ANVOA model. Thus, we are going to have the core three assumptions ($\epsilon_{ij}\overset{iid}{\sim}\mathcal{N}(0,\sigma^2)$) plus that our loom effects follow their own Gaussian distribution ($\alpha_i\overset{iid}{\sim}\mathcal{N}(0,\sigma^2_{\alpha})$).
+
+### Gaussian Residuals
+
+We still work with the QQ plot of Residuals exactly like we would for a fixed effects model.
+
+```{r}
+#| label: fig-fabricQQ
+#| fig-cap: "QQ Plot of Residuals in Fabric Strength Study"
+#| fig-alt: "Q q plot of residuals in fabric strength study"
+#| aria-describedby: "fabricQQLD"
+#| echo: true
+# QQ plot for Residuals ----
+qqPlot(
+  x = residuals(fabricRandom), # <1>
+  distribution = "norm",
+  envelope = 0.90,
+  id = FALSE,
+  pch = 20,
+  ylab = "Residuals"
+)
+
+```
+1. Notice that we're using the Random Effect model.
+
+```{=html}
+<details id=fabricQQLD>
+  <summary>Long Description</summary>
+  <p>The horizontal axis is labelled “norm quantiles” and goes from –2 to +2 with labels of –2, –1, 0, 1, and 2.</p>
+  <p>The vertical axis is labelled “Residuals” and goes from about –2 to a little above +2 with labels of –2, –1, 0, 1, and 2.</p>
+  <p>The plot contains three sets of elements.</p>
+  <ul>
+  <li>A straight, blue line indicating the perfect matching of quantiles from approximately (–1.6, –2) to (+1.3, +2.2).</li>
+  <li>Two curved blue lines on either side of the perfect match line. These curves flair away from the perfect match line towards the ends of the plot and narrow in towards the line in the plot’s middle. The curved lines establish the 90% confidence envelope. The envelope is shaded covering the perfect match line with boundaries of the curves as well as where the first and last points are located.</li>
+  <li>There is a set of 16 points, each one representing a case from the data set. Their position is set by where that case’s residual would be ordered according to the theoretical quantiles as the horizontal axis and the data-driven ordering as the vertical axis.</li>
+  <ul>
+  <li>The first point is roughly located at (–1.8, –1.95) while the last point is roughly at (1.8, 2.05).</li>
+  <li>The second through fourth points tend to follow the reference line.</li>
+  <li>The next four points arc away from the line but do not leave the envelope before curving back to the reference line.</li>
+  <li>The next five points stay close to the reference line before the last three points arc away.</li>
+  <li>There are no points outside of the envelope.</li>
+  </ul>
+  </ul>
+</details>
+```
+
+When I look at @fig-fabricQQ I don't necessarily see anything particularly worrisome. There is a bit of wobble happening in the middle of the QQ plot, but all of the points remain in the 90% envelope. Further, we can see that $S. Skew \approx `r round(skew(residuals(fabricRandom)), 2)`$ and $S.E. Kurtosis \approx `r round(kurtosi(residuals(fabricRandom)), 2)`$, which do not raise any additional flags for me.
+
+### Gaussian Factor Effects
+
+We will use another QQ plot for the treatment effects. To get the appropriate values, we will need to use `lme4::ranef` on our random effects model to call up the effects and then use the `whichel` to specify we want the loom factor. (You will need to wrap `ranef` in `unlist` to make sure that `qqPlot` can act on the values.)
+
+```{r}
+#| label: fig-loomQQ
+#| fig-cap: "QQ Plot for Loom Effects"
+#| fig-alt: "Q q plot for loom effects in fabric strength study."
+#| aria-describedby: "loomQQLD"
+#| echo: true
+# QQ plot for the Factor Effects ----
+qqPlot(
+  x = unlist( # <1>
+    ranef( # <2>
+      object = fabricRandom,
+      whichel = c("loom")
+    )
+  ),
+  distribution = "norm",
+  envelope = 0.90,
+  id = FALSE,
+  pch = 20,
+  ylab = "Loom Effects"
+)
+
+```
+1. The `unlist` function will help us get the loom effects into a vector structure.
+2. The `ranef` function from the `{lme4}` package will help us extract the random effects for each loom.
+
+```{=html}
+<details id=loomQQLD>
+  <summary>Long Description</summary>
+  <p>The horizontal axis is labelled “norm quantiles” and goes from about –1.25 to +1.25 with labels of –1, –0.5, 0, 0.5, and 1.</p>
+  <p>The vertical axis is labelled “Loom Effects” and goes from about –4 to a little above +2 with labels of –3, –2,, -1, 0, 1, and 2.</p>
+  <p>The plot contains three sets of elements.</p>
+  <ul>
+  <li>A straight, blue line indicating the perfect matching of quantiles from approximately (–1.25, –1.5) to (+1.05, +2.05).</li>
+  <li>Two curved blue lines on either side of the perfect match line. These curves flair away from the perfect match line towards the ends of the plot and narrow in towards the line in the plot’s middle. The curved lines establish the 90% confidence envelope. The envelope is shaded covering the perfect match line with boundaries of the curves as well as where the first and last points are located.</li>
+  <li>There is a set of 4 points, each one representing a case from the data set. Their position is set by where that case’s residual would be ordered according to the theoretical quantiles as the horizontal axis and the data-driven ordering as the vertical axis.</li>
+  <ul>
+  <li>The first point is roughly located at (–1.05, –3.8) and is outside of the envelope.</li>
+  <li>The second point is at (-0.3, +0.25) and inside the envelope.</li>
+  <li>The third point is at (+0.3, +1.5) and inside the envelope.</li>
+  <li>The fourth and last point is at (+1.1, +1.9) and inside the envelope.</li>
+  </ul>
+  </ul>
+</details>
+```
+
+The biggest issue to keep in mind with @fig-loomQQ is the fact that we only have __four__ observations. The small number of observations makes judgments tricky in these situations. In this situation I might go ahead and proceed cautiously.
+
+### Homoscedasticity
+
+As we have done so throughout the course, we can use strip charts (when there is only one factor) and Tukey-Anscombe plots (any time) to assess whether we have constant variance around the model.
+
+```{r}
+#| label: fig-fabricHomo
+#| fig-cap: "Tukey-Anscombe Plot for the Fabric Strength Study"
+#| fig-alt: "Strip chart with smoother lien for fabric strength study."
+#| aria-describedby: "fabricHomoLD"
+#| echo: true
+# Code for Tukey-Anscombe Plot for Fabric Strength Study----
+ggplot(
+  data = data.frame(
+    residuals = residuals(fabricRandom),
+    fitted = fitted.values(fabricRandom)
+  ),
+  mapping = aes(x = fitted, y = residuals)
+) +
+  geom_point(size = 2) +
+  geom_hline(
+    yintercept = 0,
+    linetype = "dashed",
+    color = "grey50"
+  ) +
+  geom_smooth(
+    formula = y ~ x,
+    method = "loess",
+    method.args = list(degree = 1),
+    se = FALSE,
+    linewidth = 0.5
+  ) +
+  theme_bw() +
+  labs(
+    x = "Fitted values",
+    y = "Residuals"
+  )
+
+```
+```{r}
+description <- BrailleR::VI(x = last_plot())
+```
+```{=html}
+<details id=fabricHomoLD>
+  <summary>Long Description</summary>
+  `r paste(description$text, collapse = " ")`
+  <p><em>Description automatically generated by the {BrailleR} package.</em></p>
+</details>
+```
+
+I notice a couple of things in @fig-fabricHomo. First, the smoother line appears to be indicating a slight increase in the residuals as the fitted value increases. Second, the second group's amount of vertical space is about half that of the third group's. Again, I might proceed with caution.
+
+### Independence of Observations
+
+We don't know the measurement order so using an index plot and the Durbin-Watson statistic are not going to be meaningful. However, if we think through our study design, we will recognize that we used a valid random sampling process to select the looms. Further, the looms don't feed into each other, so they produced separate bolts of fabric. We used a second random sampling process to select squares of fabric to test. Thus, if there is any relationship between measurement units it will be dependent upon the loom used. Thus, we can reason that we satisfied the assumption of independence of observations.
+
+If we were to know measurement order, then you would build an index plot and interpret the plot just as we would do in a fixed effects model. I would still use `residuals(randomEffectModel)` to call up the residuals.
+
+## What to do When Violations Occur
+
+When there are violations of the assumptions to the parametric shortcut, we can draw upon everything that we've talked about in the context of fixed effects models. That is to say, depending on the nature and severity of the departure, we may be able to rely upon the robustness of ANOVA methods (especially if we have a balanced design) and investigate if any transformations might help us.
+
+Remember that if you are going the transformation route, to fully assess all assumptions using the model with the transformed data. There is no guarantee that a transformation fixing one issue won't cause a new issue.
+
+# Results
+
+Given the focus on the variance components in Random Effects (and Mixed Effects) models, our results are going to look different than for a Fixed Effects ANOVA model.
+
+## Random Effects Models
+
+To prepare our (omnibus) results table, we can still use the `model_parameters` function from the `{parameters}` package. However, we are going to need to use several different arguments from what we've used previously.
+
+```{r}
+#| label: tbl-fabricResults1
+#| tbl-cap: "Variance Components for Fabric Strength Study"
+#| html-table-processing: none
+#| echo: true
+# Create an Initial Table of Variance Components ----
+model_parameters(
+    model = fabricRandom,
+    ci = 0.9, # <1>
+    ci_method = "satterthwaite", # <2>
+    ci_random = TRUE, # <3>
+    effects = "all", # <4>
+    p_adjust = "sidak" # <5>
+) |>
+  kable(
+    digits = 2,
+    booktab = TRUE
+  ) |>
+  kable_classic(
+    html_font = "arial",
+    font_size = 14,
+    latex_options = c("HOLD_position"),
+    full_width = FALSE
+  )
+
+```
+1. Use the `ci` argument to set your confidence level (i.e., $1-\mathcal{E}_I$).
+2. The `ci_method` argument is actually about what approach to use to compute the *Degrees of Freedom* needed to form confidence intervals and *p*-values.
+3. The `ci_random` logical argument allows you toggle whether to have R spend time computing confidence intervals for the random effects in your model.
+4. The `effects` argument allows you to control which effects get reported; just those for fixed effects (`"fixed"`), just random effects (`"random"`), or both (`"all"`).
+5. You can specify which method to use for adjusting *p*-values for the Multiple Comparison problem with `p_adjust`. Keep in mind that this __*only*__ adjust *p*-values; confidence intervals are unadjusted.
+
+@tbl-fabricResults1 gives you an initial view into the variance components table in the Fabric Strength study. I've purposely not changed any column or row labels so that you can see what gets generated by default. The first row (labeled "(Intercept)") is really the *Grand Mean* and is the only fixed effect that we have in this model.
+
+The second and third rows of @tbl-fabricResults1 (labeled "SD (Intercept)" and "SD (Observations)", respectively) report the two variance components for our random effects model. The "SD (Intercept)" is the variance component related to our factor, loom, while "SD (Observations)" is our residuals component. While what is actually report is *Standard Deviation* instead of *Variance*, we can still work with these values. 
+
+Now that you've seen the original table, we might consider modifying the table for presentation purposes.
+
+```{r}
+#| label: tbl-fabricResults2
+#| tbl-cap: "Variance Components for Fabric Strength Study"
+#| html-table-processing: none
+#| echo: true
+# Create a More Polished Table of Variance Components ----
+model_parameters(
+    model = fabricRandom,
+    ci = 0.9, # <1>
+    ci_method = "satterthwaite", # <2>
+    ci_random = TRUE, # <3>
+    effects = "all", # <4>
+    p_adjust = "sidak" # <5>
+) |>
+  mutate(
+    Parameter = replace_when(
+      x = Parameter,
+      Parameter == "(Intercept)" & Group == "" ~ "Grand Mean",
+      grepl(pattern = "SD", x = Parameter) ~ paste("SD", str_to_title(Group)),
+    ),
+    p = ifelse(
+      test = is.na(p),
+      yes = NA,
+      no = pvalRound(p, digits = 3)
+    )
+  ) |>
+  dplyr::select(Parameter, Coefficient, SE, CI_low, CI_high, t, df_error, p) |>
+  kable(
+    digits = 3,
+    col.names = c("Parameter", "Coefficent", "SE", "CI Lower Bound",
+                  "CI Upper Bound", "t", "df", "p-value"),
+    align = "lccccccc",
+    booktab = TRUE
+  ) |>
+  kable_classic(
+    html_font = "arial",
+    font_size = 14,
+    latex_options = c("HOLD_position"),
+    full_width = FALSE
+  )
+
+```
+
+@tbl-fabricResults2 gives us a slightly more compact version of the variance components table.
+
+
+
+## Mixed Effects Models
+
+For Mixed Effects Models, we will want to create a hybrid table that has the classical ANOVA table elements for our fixed effects and the variance components for our random effects.
+
+{{< pagebreak >}}
+
+# Code Appendix
+
+```{r}
+#| label: codeAppend
+#| ref-label: !expr knitr::all_labels()
+#| echo: true
+#| eval: false
+#| code-line-numbers: true
+```
+
+```{=html}
+<a href="https://neilhatfield.github.io/STAT461/codingRGuides/Unit%204%20Guides/Stat461.Random_Mixed_Effects_ANOVA.html">Random and Mixed Effects ANOVA Models</a> © 2026 by <a href="https://neilhatfield.github.io/">Neil J. Hatfield</a> is licensed under <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">CC BY-NC-SA 4.0</a><img src="https://mirrors.creativecommons.org/presskit/icons/cc.svg" alt="" style="max-width: 1em;max-height:1em;margin-left: .2em;"><img src="https://mirrors.creativecommons.org/presskit/icons/by.svg" alt="" style="max-width: 1em;max-height:1em;margin-left: .2em;"><img src="https://mirrors.creativecommons.org/presskit/icons/nc.svg" alt="" style="max-width: 1em;max-height:1em;margin-left: .2em;"><img src="https://mirrors.creativecommons.org/presskit/icons/sa.svg" alt="" style="max-width: 1em;max-height:1em;margin-left: .2em;">
+```
